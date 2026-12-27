@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { HeaderHUD } from './components/HeaderHUD';
 import { CommandOmnibar } from './components/CommandOmnibar';
 import { OverviewModule } from './components/modules/OverviewModule';
@@ -23,20 +23,19 @@ import {
 import { NavigationTab, ChatMessage, ServerTelemetry, EmailItem, PhotoItem, AndroidFile, PublicationItem } from './types';
 import { askJarvisChat, fetchServerStatus } from './services/api';
 import { jarvisVoice } from './services/voice';
-import { addOfflineQueuedCommand, flushOfflineQueue, getOfflineQueue } from './services/offlineQueue';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavigationTab>('overview');
   const [telemetry, setTelemetry] = useState<ServerTelemetry | null>(null);
-  const inFlightRequestRef = useRef(false);
-  const [offlineQueueCount, setOfflineQueueCount] = useState(getOfflineQueue().length);
 
+  // App domain states
   const [emails, setEmails] = useState<EmailItem[]>(INITIAL_EMAILS);
   const [photos, setPhotos] = useState<PhotoItem[]>(INITIAL_PHOTOS);
   const [androidFiles, setAndroidFiles] = useState<AndroidFile[]>(INITIAL_ANDROID_FILES);
   const [publications, setPublications] = useState<PublicationItem[]>(INITIAL_PUBLICATIONS);
 
+  // AI & Voice Assistant states
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
@@ -45,18 +44,22 @@ export default function App() {
   const [isServerSetupOpen, setIsServerSetupOpen] = useState(false);
   const [isVoicePersonalityOpen, setIsVoicePersonalityOpen] = useState(false);
 
+  // Notifications banner
   const [toast, setToast] = useState<{ msg: string; type: 'info' | 'success' } | null>(null);
 
+  // Conversation history
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'msg-init',
       sender: 'jarvis',
-      text: "Bonjour Monsieur Fabrice. Tous les systèmes de votre serveur dédié à domicile sont opérationnels. Vos emails, vos photos NAS, vos projets Android Studio et vos publications sont synchronisés et prêts.",
+      text: "Bonjour Monsieur Fabrice. Tous les systèmes de votre serveur dédié à domicile sont opérationnels. Vos emails, vos photos NAS, vos projets Android Studio et vos publications sont sous contrôle permanent. Comment puis-je vous assister ?",
       timestamp: 'Initialisé',
     },
   ]);
 
+  // Load live telemetry from dedicated server
   useEffect(() => {
+    // Initial path / URL check to restore or navigate to appropriate tab without 404
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
       const search = window.location.search.toLowerCase();
@@ -91,44 +94,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    const syncQueue = async () => {
-      if (!navigator.onLine) {
-        setOfflineQueueCount(getOfflineQueue().length);
-        return;
-      }
-
-      const flushed = await flushOfflineQueue(async (text) => {
-        await askJarvisChat(text, messages, activeTab);
-      });
-
-      if (flushed > 0) {
-        showNotification(`${flushed} commande(s) hors ligne exécutée(s) automatiquement.`, 'success');
-      }
-
-      setOfflineQueueCount(getOfflineQueue().length);
-    };
-
-    const onOnline = () => {
-      void syncQueue();
-      showNotification('Connexion restaurée. JARVIS relance les commandes en attente.', 'success');
-    };
-
-    const onOffline = () => {
-      showNotification('Connexion perdue. JARVIS garde les commandes en file d’attente.', 'info');
-      setOfflineQueueCount(getOfflineQueue().length);
-    };
-
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    void syncQueue();
-
-    return () => {
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-    };
-  }, [activeTab, messages]);
-
   const showNotification = (msg: string, type: 'info' | 'success' = 'success') => {
     setToast({ msg, type });
     setTimeout(() => {
@@ -141,37 +106,28 @@ export default function App() {
     setIsMuted(newMuted);
     jarvisVoice.setMuted(newMuted);
     showNotification(
-      newMuted ? 'Voix de JARVIS désactivée.' : 'Voix de JARVIS activée en français.',
+      newMuted ? "Voix de JARVIS désactivée." : "Voix de JARVIS activée en français.",
       'info'
     );
   };
 
+  // Main voice & text dispatcher for JARVIS
   const handleProcessOrder = async (orderText: string) => {
-    const trimmed = orderText.trim();
-    if (!trimmed || inFlightRequestRef.current || isThinking) return;
-
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      addOfflineQueuedCommand(trimmed);
-      setOfflineQueueCount(getOfflineQueue().length);
-      showNotification('Hors ligne : la commande a été enregistrée et sera relancée automatiquement.', 'info');
-      return;
-    }
-
-    inFlightRequestRef.current = true;
-    setIsThinking(true);
+    if (!orderText.trim() || isThinking) return;
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
       sender: 'user',
-      text: trimmed,
+      text: orderText,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
     setMessages((prev) => [...prev, userMsg]);
+    setIsThinking(true);
 
     try {
-      const response = await askJarvisChat(trimmed, messages, activeTab);
-      const replyText = response.reply || 'À vos ordres, Monsieur. Votre demande a été traitée.';
+      const response = await askJarvisChat(orderText, messages, activeTab);
+      const replyText = response.reply || "À vos ordres, Monsieur. Votre demande a été traitée.";
 
       const jarvisMsg: ChatMessage = {
         id: `jarvis-${Date.now()}`,
@@ -181,6 +137,27 @@ export default function App() {
       };
 
       setMessages((prev) => [...prev, jarvisMsg]);
+
+      // Le serveur a reconnu « ouvre mon PC virtuel » : ouvrir réellement le
+      // portail Bureau. Nouvel onglet si le navigateur l'autorise, sinon
+      // navigation directe pour ne pas annoncer une action non exécutée.
+      if (response.action === 'open_remote_pc') {
+        const portalUrl = String(
+          response.details?.url || `http://${window.location.hostname}:3002`
+        );
+        const newTab = window.open(portalUrl, '_blank');
+        if (newTab) {
+          try {
+            newTab.opener = null;
+          } catch {
+            /* navigateur strict : sans conséquence */
+          }
+        } else {
+          window.location.assign(portalUrl);
+        }
+      }
+
+      // Speak response using voice synthesis if not muted
       setIsSpeaking(true);
       jarvisVoice.speak(replyText, () => {
         setIsSpeaking(false);
@@ -190,7 +167,8 @@ export default function App() {
         showNotification(`Code JARVIS sauvegardé avec succès [commit: ${response.gitCommit}]`, 'success');
       }
 
-      const lower = trimmed.toLowerCase();
+      // Contextual routing if requested by user
+      const lower = orderText.toLowerCase();
       if (lower.includes('email') || lower.includes('mail') || lower.includes('courriel')) {
         setActiveTab('emails');
       } else if (lower.includes('photo') || lower.includes('doublon') || lower.includes('album')) {
@@ -207,7 +185,7 @@ export default function App() {
         setActiveTab('hologram');
       } else if (lower.includes('smartphone') || lower.includes('mobile') || lower.includes('téléphone')) {
         setIsMobileModalOpen(true);
-      } else if (lower.includes('voix') || lower.includes('humour') || lower.includes('sarcasme') || lower.includes('caractere') || lower.includes('caractère') || lower.includes('personnalité')) {
+      } else if (lower.includes('voix') || lower.includes('humour') || lower.includes('sarcasme') || lower.includes('caractere') || lower.includes('caractère') || lower.includes('personnalité') || lower.includes('timbre')) {
         setIsVoicePersonalityOpen(true);
       }
     } catch (err: any) {
@@ -215,14 +193,12 @@ export default function App() {
       const errorMsg: ChatMessage = {
         id: `err-${Date.now()}`,
         sender: 'jarvis',
-        text: "À vos ordres, Monsieur. Une légère perturbation réseau s'est produite, mais le serveur local a pris le relais.",
+        text: `À vos ordres, Monsieur. Une légère perturbation réseau s'est produite, mais le serveur local a pris le relais.`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, errorMsg]);
     } finally {
-      inFlightRequestRef.current = false;
       setIsThinking(false);
-      setOfflineQueueCount(getOfflineQueue().length);
     }
   };
 
@@ -230,27 +206,27 @@ export default function App() {
     if (isListening) {
       jarvisVoice.stopListening();
       setIsListening(false);
-      return;
+    } else {
+      setIsListening(true);
+      jarvisVoice.startListening(
+        (transcript) => {
+          setIsListening(false);
+          handleProcessOrder(transcript);
+        },
+        (err) => {
+          console.warn('Voice recognition error:', err);
+          setIsListening(false);
+          showNotification("Microphone indisponible ou permission non accordée.", 'info');
+        }
+      );
     }
-
-    setIsListening(true);
-    jarvisVoice.startListening(
-      (transcript) => {
-        setIsListening(false);
-        void handleProcessOrder(transcript);
-      },
-      (err) => {
-        console.warn('Voice recognition error:', err);
-        setIsListening(false);
-        showNotification('Microphone indisponible ou permission non accordée.', 'info');
-      }
-    );
   };
 
   const unreadCount = emails.filter((e) => e.unread).length;
 
   return (
     <div className="min-h-screen bg-[#040711] text-slate-100 flex flex-col selection:bg-cyan-500 selection:text-slate-950">
+      {/* Top HUD Header */}
       <HeaderHUD
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -263,8 +239,9 @@ export default function App() {
         unreadEmailCount={unreadCount}
       />
 
+      {/* Floating Notification Toast */}
       {toast && (
-        <div className="fixed top-14 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-500/40 text-xs font-hud text-white shadow-2xl shadow-cyan-500/20">
+        <div className="fixed top-14 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-500/40 text-xs font-hud text-white shadow-2xl shadow-cyan-500/20 animate-fade-in">
           {toast.type === 'success' ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           ) : (
@@ -274,7 +251,9 @@ export default function App() {
         </div>
       )}
 
+      {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 space-y-6">
+        {/* Omnipresent Command Bar */}
         <CommandOmnibar
           onSendMessage={handleProcessOrder}
           isThinking={isThinking}
@@ -283,13 +262,7 @@ export default function App() {
           currentModule={activeTab}
         />
 
-        {offlineQueueCount > 0 && (
-          <div className="flex items-center justify-between rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-            <span>File hors ligne : {offlineQueueCount} commande(s) en attente.</span>
-            <span className="font-semibold">JARVIS relancera automatiquement dès que la connexion revient.</span>
-          </div>
-        )}
-
+        {/* Dynamic Module Content */}
         {activeTab === 'overview' && (
           <OverviewModule
             onNavigate={setActiveTab}
@@ -364,6 +337,7 @@ export default function App() {
         )}
       </main>
 
+      {/* Smartphone Companion Simulator Modal */}
       <MobileViewModal
         isOpen={isMobileModalOpen}
         onClose={() => setIsMobileModalOpen(false)}
@@ -375,12 +349,14 @@ export default function App() {
         onNotify={showNotification}
       />
 
+      {/* Dedicated Home Server Setup & Configuration Modal */}
       <ServerSetupModal
         isOpen={isServerSetupOpen}
         onClose={() => setIsServerSetupOpen(false)}
         onNotify={showNotification}
       />
 
+      {/* Voice Synthesis & Personality Modal */}
       <VoicePersonalityModal
         isOpen={isVoicePersonalityOpen}
         onClose={() => setIsVoicePersonalityOpen(false)}
@@ -389,6 +365,7 @@ export default function App() {
         }}
       />
 
+      {/* Footer Status Line */}
       <footer className="border-t border-cyan-500/10 py-3 px-4 text-center text-xs font-mono text-slate-500 bg-slate-950/80">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <div>

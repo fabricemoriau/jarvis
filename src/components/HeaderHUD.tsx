@@ -15,6 +15,7 @@ import {
   Settings,
   Orbit,
   Sparkles,
+  Monitor,
 } from 'lucide-react';
 import { NavigationTab, ServerTelemetry } from '../types';
 
@@ -41,6 +42,7 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
   onOpenVoicePersonality,
   unreadEmailCount,
 }) => {
+  const bureauUrl = typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname}:3002` : 'http://127.0.0.1:3002';
   const navItems: { id: NavigationTab; label: string; icon: React.ComponentType<any>; badge?: number }[] = [
     { id: 'overview', label: 'QG Jarvis', icon: Layers },
     { id: 'hologram', label: 'Centre Holographique', icon: Orbit },
@@ -101,6 +103,18 @@ export const HeaderHUD: React.FC<HeaderHUDProps> = ({
             <span className="hidden md:inline font-mono">TÉLÉPHONE RELIÉ (WIREGUARD)</span>
             <span className="md:hidden font-mono">MOBILE</span>
           </button>
+
+          {/* Bureau distant séparé de JARVIS */}
+          <a
+            href={bureauUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-950/50 border border-amber-500/40 text-amber-200 hover:bg-amber-900/40 hover:text-white transition-colors"
+            title="Ouvrir le Bureau distant (port 3002) — espace séparé"
+          >
+            <Monitor className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden md:inline font-mono">BUREAU</span>
+          </a>
 
           {/* Audio toggle */}
           <button

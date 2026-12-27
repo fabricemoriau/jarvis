@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le serveur JARVIS tourne en HTTP simple sur le réseau local, via USB (adb reverse)
+     ou via Tailscale. L'adresse LAN pouvant changer (DHCP), le trafic en clair est
+     autorisé globalement : l'application ne contacte que des hôtes privés découverts
+     par /api/v1/endpoints, et l'authentification se fait par clé API. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

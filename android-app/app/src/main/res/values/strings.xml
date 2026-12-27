@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JARVIS Companion</string>
+    <string name="app_tagline">Majordome souverain</string>
+    <string name="network_error">Serveur JARVIS injoignable.</string>
+</resources>

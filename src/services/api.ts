@@ -1,64 +1,29 @@
 import { ServerTelemetry, JarvisPersonalityProfile } from '../types';
 
-const JSON_HEADERS = { 'Content-Type': 'application/json' };
+/**
+ * Clé API optionnelle du serveur JARVIS (définie par JARVIS_API_KEY côté serveur).
+ * Si elle est absente, le serveur reste ouvert sur le réseau local.
+ */
+const API_KEY = (import.meta.env.VITE_JARVIS_API_KEY as string | undefined)?.trim();
 
-async function requestJson<T>(
-  input: string,
-  init: RequestInit = {},
-  timeoutMs = 15000
-): Promise<T> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const response = await fetch(input, {
-      ...init,
-      headers: {
-        ...JSON_HEADERS,
-        ...(init.headers ?? {}),
-      },
-      signal: controller.signal,
-    });
-
-    const rawText = await response.text();
-    let data: any = null;
-
-    if (rawText) {
-      try {
-        data = JSON.parse(rawText);
-      } catch {
-        data = rawText;
-      }
-    }
-
-    if (!response.ok) {
-      const message =
-        (data && (data.error || data.message)) ||
-        'Erreur de communication avec JARVIS';
-      throw new Error(message);
-    }
-
-    return data as T;
-  } catch (error: any) {
-    if (error?.name === 'AbortError') {
-      throw new Error('Le serveur JARVIS ne répond pas assez vite.');
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
+/** fetch qui ajoute automatiquement l'en-tête d'authentification JARVIS. */
+async function jarvisFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers || {});
+  if (API_KEY) headers.set('X-Jarvis-Key', API_KEY);
+  return fetch(input, { ...init, headers });
 }
 
-export async function askJarvisChat(
-  message: string,
-  history: any[],
-  currentModule: string,
-  personality?: Partial<JarvisPersonalityProfile>
-) {
-  return requestJson('/api/jarvis/chat', {
+export async function askJarvisChat(message: string, history: any[], currentModule: string, personality?: Partial<JarvisPersonalityProfile>) {
+  const res = await jarvisFetch('/api/jarvis/chat', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message, history, currentModule, personality }),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur de communication avec JARVIS');
+  }
+  return res.json();
 }
 
 export async function generateEmailWithJarvis(params: {
@@ -68,10 +33,16 @@ export async function generateEmailWithJarvis(params: {
   tone: string;
   incomingContext?: string;
 }) {
-  return requestJson('/api/jarvis/email/generate', {
+  const res = await jarvisFetch('/api/jarvis/email/generate', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la rédaction de l’email');
+  }
+  return res.json();
 }
 
 export async function generateCodeWithJarvis(params: {
@@ -79,10 +50,16 @@ export async function generateCodeWithJarvis(params: {
   language?: string;
   target?: string;
 }) {
-  return requestJson('/api/jarvis/code/generate', {
+  const res = await jarvisFetch('/api/jarvis/code/generate', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la génération de code Android Studio');
+  }
+  return res.json();
 }
 
 export async function generatePublicationWithJarvis(params: {
@@ -90,81 +67,148 @@ export async function generatePublicationWithJarvis(params: {
   platform: string;
   tone: string;
 }) {
-  return requestJson('/api/jarvis/publication/generate', {
+  const res = await jarvisFetch('/api/jarvis/publication/generate', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la rédaction de la publication');
+  }
+  return res.json();
 }
 
 export async function fetchServerStatus(): Promise<ServerTelemetry> {
-  return requestJson<ServerTelemetry>('/api/server/status');
+  const res = await jarvisFetch('/api/server/status');
+  if (!res.ok) {
+    throw new Error('Impossible de contacter le serveur dédié');
+  }
+  return res.json();
 }
 
 export async function fetchServerConfig() {
-  return requestJson('/api/v1/server/config');
+  const res = await jarvisFetch('/api/v1/server/config');
+  if (!res.ok) {
+    throw new Error('Impossible de charger la configuration du serveur');
+  }
+  return res.json();
 }
 
 export async function updateServerConfig(config: any) {
-  return requestJson('/api/v1/server/config', {
+  const res = await jarvisFetch('/api/v1/server/config', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(config),
   });
+  if (!res.ok) {
+    throw new Error('Erreur lors de la sauvegarde de la configuration');
+  }
+  return res.json();
 }
 
 export async function analyzeEmailWithJarvis(email: any) {
-  return requestJson('/api/jarvis/email/analyze', {
+  const res = await jarvisFetch('/api/jarvis/email/analyze', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email }),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de l’analyse cognitive du courriel');
+  }
+  return res.json();
 }
 
 export async function fetchEmailDigest(emails: any[]) {
-  return requestJson('/api/jarvis/email/digest', {
+  const res = await jarvisFetch('/api/jarvis/email/digest', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ emails }),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la génération du briefing');
+  }
+  return res.json();
 }
 
 export async function triggerBatchEmailTriage(emails: any[]) {
-  return requestJson('/api/jarvis/email/batch-triage', {
+  const res = await jarvisFetch('/api/jarvis/email/batch-triage', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ emails }),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors du triage');
+  }
+  return res.json();
 }
 
 export async function runCognitiveReasoning(goal: string, context?: any) {
-  return requestJson('/api/jarvis/ai/reasoning', {
+  const res = await jarvisFetch('/api/jarvis/ai/reasoning', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ goal, context }),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors du raisonnement cognitif');
+  }
+  return res.json();
 }
 
 export async function importPhotosFromDrive(source: 'google_drive' | 'google_photos', folder?: string) {
-  return requestJson('/api/v1/photos/import-drive', {
+  const res = await jarvisFetch('/api/v1/photos/import-drive', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source, folder }),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de l’importation depuis Drive/Photos');
+  }
+  return res.json();
 }
 
 export async function syncPhotosFromXiaomi(phoneSourcePath?: string) {
-  return requestJson('/api/v1/photos/sync-mobile', {
+  const res = await jarvisFetch('/api/v1/photos/sync-mobile', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ phoneSourcePath }),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la synchronisation Xiaomi');
+  }
+  return res.json();
 }
 
 export async function createServerPhotoAlbum(albumName: string) {
-  return requestJson('/api/v1/photos/create-album', {
+  const res = await jarvisFetch('/api/v1/photos/create-album', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ albumName }),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la création du dossier album');
+  }
+  return res.json();
 }
 
 export async function savePhotoToServer(photo: any) {
-  return requestJson('/api/v1/photos/save-file', {
+  const res = await jarvisFetch('/api/v1/photos/save-file', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ photo }),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de l’enregistrement du fichier photo');
+  }
+  return res.json();
 }
 
 export async function compileCodeWithAiStudio(params: {
@@ -173,10 +217,16 @@ export async function compileCodeWithAiStudio(params: {
   language?: string;
   target?: string;
 }) {
-  return requestJson('/api/v1/code/compile', {
+  const res = await jarvisFetch('/api/v1/code/compile', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la compilation par Google AI Studio');
+  }
+  return res.json();
 }
 
 export async function syncCodeToGitHub(params: {
@@ -186,24 +236,41 @@ export async function syncCodeToGitHub(params: {
   branch?: string;
   githubToken?: string;
 }) {
-  return requestJson('/api/v1/git/sync', {
+  const res = await jarvisFetch('/api/v1/git/sync', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la synchronisation GitHub');
+  }
+  return res.json();
 }
 
 export async function saveCodeToHomeServer(params: {
   filePath: string;
   content: string;
 }) {
-  return requestJson('/api/v1/code/save-server', {
+  const res = await jarvisFetch('/api/v1/code/save-server', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la sauvegarde sur le serveur dédié');
+  }
+  return res.json();
 }
 
 export async function fetchGitStatus() {
-  return requestJson('/api/v1/git/status');
+  const res = await jarvisFetch('/api/v1/git/status');
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la récupération du statut Git');
+  }
+  return res.json();
 }
 
 export async function fetchJarvisPersonality(): Promise<{
@@ -212,7 +279,11 @@ export async function fetchJarvisPersonality(): Promise<{
   availableTones: Array<{ id: string; name: string; description: string }>;
   availableVoicePresets: Array<{ id: string; name: string }>;
 }> {
-  return requestJson('/api/v1/jarvis/personality');
+  const res = await jarvisFetch('/api/v1/jarvis/personality');
+  if (!res.ok) {
+    throw new Error('Impossible de charger le profil de personnalité JARVIS');
+  }
+  return res.json();
 }
 
 export async function updateJarvisPersonality(config: Partial<JarvisPersonalityProfile>): Promise<{
@@ -221,8 +292,14 @@ export async function updateJarvisPersonality(config: Partial<JarvisPersonalityP
   personality: JarvisPersonalityProfile;
   sampleReply: string;
 }> {
-  return requestJson('/api/v1/jarvis/personality', {
+  const res = await jarvisFetch('/api/v1/jarvis/personality', {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(config),
   });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Erreur lors de la mise à jour de la personnalité');
+  }
+  return res.json();
 }
