@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Les préférences contiennent l'URL du serveur et la file hors-ligne : on les sauvegarde. -->
+    <include domain="sharedpref" path="." />
+</full-backup-content>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galerie photos — JARVIS</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0d10; --panel:#12151a; --line:#242a33; --text:#e8eaf0; --muted:#8b93a2; --accent:#d98b2b; --good:#5fae7c; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .title { font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+  .hint { font-size: 11px; color: var(--muted); }
+  .spacer { flex: 1; }
+  input, select, button, a.btn {
+    background: #1a1f27; border: 1px solid var(--line); color: var(--text);
+    border-radius: 7px; padding: 7px 10px; font-size: 12px; font-family: inherit; cursor: pointer;
+    text-decoration: none;
+  }
+  input:focus, select:focus { outline: 1px solid var(--accent); }
+  button:hover, a.btn:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #17130c; font-weight: 700; }
+  .toolbar { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #0e1116; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .toolbar label { font-size: 11px; color: var(--muted); }
+  main { flex: 1; min-height: 0; overflow: auto; padding: 16px; }
+  .group-title { font-size: 12px; color: var(--accent); font-weight: 600; letter-spacing: 1px; margin: 18px 0 8px; text-transform: capitalize; }
+  .group-title:first-child { margin-top: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .thumb { width: 100%; aspect-ratio: 1; background: #060708; overflow: hidden; cursor: zoom-in; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .meta { padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; }
+  .name { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 9px; color: var(--muted); }
+  .row { display: flex; gap: 5px; }
+  .row a, .row button { flex: 1; text-align: center; font-size: 9px; padding: 5px 6px; }
+  .empty, .loading { color: var(--muted); font-size: 13px; padding: 30px; text-align: center; }
+  #more { display: block; margin: 18px auto; }
+  #viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); display: none; align-items: center; justify-content: center; z-index: 20; flex-direction: column; gap: 12px; }
+  #viewer.show { display: flex; }
+  #viewer img { max-width: 94vw; max-height: 82vh; object-fit: contain; }
+  .bar { display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="title">GALERIE PHOTOS JARVIS</span>
+    <span class="hint">Toutes les photos, groupées par date de prise de vue</span>
+    <span class="spacer"></span>
+    <button type="button" id="all">Toutes</button>
+    <a class="btn" href="/">Bureau</a>
+  </header>
+  <div class="toolbar">
+    <label for="from">Du</label><input type="date" id="from">
+    <label for="to">Au</label><input type="date" id="to">
+    <label for="search">Description</label><input type="text" id="search" placeholder="ex. voiture, paysage…" size="24">
+    <button type="button" id="go" class="primary">Rechercher</button>
+    <button type="button" id="reset">Réinitialiser</button>
+    <span class="hint" id="count"></span>
+  </div>
+  <main id="gallery"><div class="loading">Chargement…</div></main>
+  <div id="viewer">
+    <img id="viewer-img" alt="aperçu">
+    <div class="bar">
+      <a id="viewer-dl" href="#" class="btn primary" download>Télécharger</a>
+      <button type="button" id="viewer-close">Fermer</button>
+    </div>
+  </div>
+  <script type="module" src="/gallery.js"></script>
+</body>
+</html>

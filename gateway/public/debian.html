@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>PC Debian — écran</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0d10; --panel:#12151a; --line:#242a33; --text:#e8eaf0; --muted:#8b93a2; --accent:#d98b2b; --good:#5fae7c; --bad:#c96b6b; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .mark { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: #1e1912; border: 1px solid rgba(217,139,43,.45); color: var(--accent); font-weight: 700; font-size: 13px; }
+  .title { font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+  .state { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #626a79; }
+  .dot.on { background: var(--good); }
+  .dot.off { background: var(--bad); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button, a.btn {
+    background: #1a1f27; border: 1px solid var(--line); color: var(--text);
+    border-radius: 7px; padding: 7px 11px; font-size: 12px; text-decoration: none; cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover, a.btn:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #17130c; font-weight: 700; }
+  button:disabled { opacity: .5; cursor: default; }
+  main { flex: 1; min-height: 0; display: flex; }
+  #screen { flex: 1; display: flex; align-items: center; justify-content: center; background: #060708; overflow: hidden; }
+  #screen canvas { max-width: 100%; max-height: 100%; }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 30px; line-height: 1.7; }
+  .foot { padding: 6px 16px; background: var(--panel); border-top: 1px solid var(--line); color: #616978; font-size: 11px; letter-spacing: .4px; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark">D</div>
+      <div>
+        <div class="title">PC DEBIAN — ÉCRAN</div>
+        <div class="state"><span class="dot" id="dot"></span><span id="state">connexion…</span></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" id="connect" class="primary">Connecter</button>
+      <button type="button" id="disconnect" disabled>Déconnecter</button>
+      <button type="button" id="zoom" disabled>Taille réelle</button>
+      <button type="button" id="full">Plein écran</button>
+      <a class="btn" href="/">Bureau</a>
+    </div>
+  </header>
+  <main>
+    <div id="screen"><div class="empty" id="empty">Le bureau XFCE du serveur Debian se connecte par Tailscale.<br>Aucun port VNC public, relais authentifié par le portail.</div></div>
+  </main>
+  <div class="foot" id="foot">Serveur Debian · Tailscale · clavier et souris actifs</div>
+<script type="module" src="/debian.js"></script>
+</body>
+</html>
