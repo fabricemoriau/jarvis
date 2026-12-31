@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Anneau extérieur -->
+    <path
+        android:strokeColor="#00F2FE"
+        android:strokeWidth="3"
+        android:fillColor="#00000000"
+        android:pathData="M54,20 A34,34 0 1,0 54,88 A34,34 0 1,0 54,20 Z" />
+
+    <!-- Segments tactiques -->
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M54,14 L54,24 M54,84 L54,94 M14,54 L24,54 M84,54 L94,54" />
+
+    <!-- Cœur lumineux -->
+    <path
+        android:fillColor="#00F2FE"
+        android:pathData="M54,42 A12,12 0 1,0 54,66 A12,12 0 1,0 54,42 Z" />
+    <path
+        android:fillColor="#E0F2FE"
+        android:pathData="M54,47 A7,7 0 1,0 54,61 A7,7 0 1,0 54,47 Z" />
+
+    <!-- Crochets d'angle -->
+    <path
+        android:strokeColor="#0284C7"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M30,34 L30,26 L38,26 M70,26 L78,26 L78,34 M78,74 L78,82 L70,82 M38,82 L30,82 L30,74" />
+</vector>

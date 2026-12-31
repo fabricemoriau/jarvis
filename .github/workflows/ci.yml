@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Tests serveur (63 attendus)
+        run: node scripts/run-tests.mjs
+      - name: Build du bundle serveur
+        run: node scripts/build-server.mjs
+      - name: TypeScript (informatif, erreurs préexistantes dans server.ts)
+        continue-on-error: true
+        run: node node_modules/typescript/bin/tsc --noEmit
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Build console React (Vite)
+        run: node node_modules/vite/bin/vite.js build

@@ -6,6 +6,7 @@ export type NavigationTab =
   | 'android' 
   | 'publications' 
   | 'multi_ai' 
+  | 'agents'
   | 'server' 
   | 'api_docs'
   | 'mobile';

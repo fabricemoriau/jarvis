@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ollama — moteur local</title>
+<link rel="stylesheet" href="/portal.css">
+</head>
+<body class="theme-ollama">
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">O</div>
+      <div>
+        <div class="brand-name">OLLAMA</div>
+        <div class="brand-sub">Moteur local</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button type="button" class="active"><span class="marker"></span>Dialogue</button>
+      <div class="sep"></div>
+      <a class="ext" href="/"><span class="marker"></span>Retour au Bureau</a>
+      <a class="ext" id="jarvis-link" href="#" target="_blank" rel="noopener"><span class="marker"></span>Interface JARVIS</a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="link-state"><span class="dot" id="ollama-dot"></span><span id="ollama-state">vérification…</span></div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1>Ollama</h1>
+        <div class="sub">Moteur de langage local · espace distinct de JARVIS</div>
+      </div>
+      <div class="top-right">
+        <span class="chip">réseau privé</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="panel">
+        <div class="panel-head"><h2>Moteur</h2><span class="hint" id="engine-hint">—</span></div>
+        <div class="model-line">
+          <label for="model" class="muted">Modèle</label>
+          <select id="model"></select>
+          <span class="state-line"><span class="dot" id="engine-dot"></span><span id="engine-state">vérification…</span></span>
+          <span class="mono muted" id="gpu-line"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Dialogue</h2><span class="hint">réponses générées sur ce PC</span></div>
+        <div class="chat" id="chat">
+          <div class="bubble bot">Bonjour, Monsieur. Ce moteur répond localement, sans commande système. Pour agir sur le serveur, passez par JARVIS ou par le Bureau.<span class="meta">Ollama · qwen2.5:1.5b</span></div>
+        </div>
+        <div class="composer">
+          <textarea id="prompt" placeholder="Écrire une demande à Ollama…" rows="2"></textarea>
+          <button type="button" class="btn btn-accent" id="send">Envoyer</button>
+        </div>
+        <p class="ollama-note">Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne. Contexte 4096 jetons, 512 jetons de réponse au maximum.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Périmètre</h2></div>
+        <p class="ollama-note">
+          Ollama est un moteur de langage local, séparé de JARVIS. Il ne lit ni les courriels, ni les fichiers, ni les photos ;
+          il ne lance aucune application et ne reçoit aucun ordre système. Le portail ne transmet que le texte du dialogue.
+          L’API Ollama reste liée à 127.0.0.1:11434 et n’est jamais exposée au réseau.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/ollama.js" defer></script>
+</body>
+</html>

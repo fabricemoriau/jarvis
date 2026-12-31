@@ -6,3 +6,25 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Gradle / Android
+.gradle/
+**/.gradle/
+**/build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.cxx/
+
+# Données d'exécution du serveur (configuration locale, secrets éventuels)
+/data/
+
+# Bundle serveur local
+dist-server/
